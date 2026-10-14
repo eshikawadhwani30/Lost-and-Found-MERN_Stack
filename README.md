@@ -182,9 +182,6 @@ Our application is protected against top web vulnerabilities:
 - [x] **Phase 10**: Production Security Hardening & Sanitization
 - [x] **Phase 11**: Automated API Verification & Edge-Case Testing
 - [x] **Phase 12**: Deployment Setup & Single-Origin Hosting
-- [x] **Phase 13**: Master Documentation & Technical Viva Defense Package
 
 ---
 
-## 📜 License
-This project is licensed under the MIT License — designed for BTech Computer Science Final Year Project Defense.
