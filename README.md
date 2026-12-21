@@ -1,4 +1,4 @@
-# FindIt AI — Lost & Found Management System
+# AI — Lost & Found Management System
 
 A MERN-stack web application for reporting lost and found items, discovering possible matches, and managing ownership claims. Designed for campuses and similar communities.
 
