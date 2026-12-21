@@ -1,187 +1,192 @@
-# 🔍 FindIt AI — AI-Based Lost & Found Management System
+# FindIt AI — Lost & Found Management System
 
-> A production-grade, full-stack **MERN** application integrated with **Google Gemini 1.5 Flash AI** for semantic item matching, automated claim lifecycle verification, role-based access control (RBAC), admin visual analytics, and enterprise security hardening.
+A MERN-stack web application for reporting lost and found items, discovering possible matches, and managing ownership claims. Designed for campuses and similar communities.
 
----
+## Problem and solution
 
-## 🚀 Key Features
+Lost-item reports are often scattered across messages and noticeboards. FindIt AI brings reports into one searchable platform and supports claim review and AI-assisted matching.
 
-* **AI Semantic Item Matcher**: Uses Google Gemini 1.5 Flash natural language reasoning to correlate items by synonyms (e.g. *"Samsung mobile"* vs *"Galaxy phone"*), damage attributes, and location proximity, with an automatic **Zero-Crash Heuristic Fallback Engine**.
-* **Role-Based Access Control (RBAC)**: Secure JWT authentication with strict permissions separating standard `USER` (Students/Staff) and `ADMIN` (Recovery Desk Personnel).
-* **Complete Claim Lifecycle**: State-machine workflow (`OPEN` -> `CLAIM_PENDING` -> `CLAIMED` / `REJECTED`) with private proof-of-ownership submission, self-claim guards, and competing claim auto-rejection.
-* **Admin Analytics & Moderation Desk**: MongoDB aggregation pipeline metrics displaying lost vs found recovery ratios, category distribution visual bars, claims verification desk, and user management.
-* **Production Security Hardening**: Built-in HTTP security headers (CSP, HSTS, X-Frame-Options), NoSQL operator injection sanitizer (`$gt`, `$ne` neutralization), XSS input filtering, and sliding-window rate limiters.
-* **Single-Origin Deployment**: Serves both REST API and compiled Vite React frontend from a unified Express server.
+## Features
 
----
+- User registration, login and JWT-based authentication.
+- Report lost or found items with descriptions, categories, locations and photos.
+- Search, filter and browse item reports.
+- Submit proof of ownership and track claim status.
+- Admin claim review, moderation and analytics.
+- Gemini-assisted semantic matching with a fallback matching approach.
+- Input sanitization, rate limiting and centralized API error handling.
 
-## 🛠️ Architecture & Tech Stack
+## Technology stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React, Vite, Tailwind CSS, Axios |
+| Backend | Node.js, Express.js |
+| Database | MongoDB, Mongoose |
+| Authentication | JWT, bcryptjs |
+| AI integration | Google Gemini API |
+| File uploads | Multer |
+| Development | Git, GitHub, VS Code, Code0 |
+
+## Architecture
 
 ```text
-               +-------------------------------------------------------+
-               |                  React 18 Single Page                 |
-               |       (Vite, Tailwind CSS, Lucide Icons, Axios)       |
-               +---------------------------+---------------------------+
-                                           | HTTP Requests (REST / Bearer JWT)
-                                           v
-               +-------------------------------------------------------+
-               |                 Express REST API Server               |
-               |    (Security Headers, NoSQL Sanitizer, Rate Limit)     |
-               +-------------+-----------------------------+-----------+
-                             |                             |
-                Mongoose ORM |                             | REST API
-                             v                             v
-               +---------------------------+ +---------------------------+
-               |    MongoDB Database       | |  Google Gemini 1.5 Flash  |
-               | (Users, Items, Claims)    | |   Semantic Neural Engine  |
-               +---------------------------+ +---------------------------+
+React frontend (client)
+        |
+        | REST API / JWT
+        v
+Express + Node.js (server)
+        |                 |
+        v                 v
+MongoDB / Mongoose     Gemini API
 ```
 
----
+### Project structure
 
-## 📊 Database Entity-Relationship (ER) Diagram
-
-```mermaid
-erDiagram
-    USER ||--o{ ITEM : "reports"
-    USER ||--o{ CLAIM : "submits"
-    CATEGORY ||--o{ ITEM : "classifies"
-    ITEM ||--o{ CLAIM : "has"
-
-    USER {
-        ObjectId _id PK
-        string name
-        string email UK
-        string password
-        string role "USER | ADMIN"
-        string phone
-        boolean isDeleted
-        date createdAt
-    }
-
-    CATEGORY {
-        ObjectId _id PK
-        string name UK
-        string description
-        string icon
-    }
-
-    ITEM {
-        ObjectId _id PK
-        ObjectId user FK
-        ObjectId category FK
-        string title
-        string description
-        string type "LOST | FOUND"
-        string status "OPEN | CLAIM_PENDING | CLAIMED"
-        string location
-        date date
-        string image
-        string tags
-        boolean isDeleted
-        date createdAt
-    }
-
-    CLAIM {
-        ObjectId _id PK
-        ObjectId item FK
-        ObjectId claimant FK
-        string proofOfOwnership
-        string status "PENDING | APPROVED | REJECTED"
-        string adminComment
-        ObjectId reviewedBy FK
-        date reviewedAt
-        date createdAt
-    }
+```text
+Lost-and-Found-MERN_Stack/
+├── client/             # React frontend
+├── server/             # Express API
+│   ├── config/
+│   ├── middleware/
+│   ├── routes/
+│   ├── tests/
+│   └── .env.example
+├── package.json
+├── start-dev.bat
+└── README.md
 ```
 
----
+## Setup and installation
 
-## 📋 API Reference
+### Prerequisites
 
-| Module | Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- | :--- |
-| **Health** | `GET` | `/api/health` | Public | System status and MongoDB connection status |
-| **Auth** | `POST` | `/api/auth/register` | Public (Rate Limited) | Register student or admin account |
-| **Auth** | `POST` | `/api/auth/login` | Public (Rate Limited) | Authenticate user & receive JWT token |
-| **Auth** | `GET` | `/api/auth/me` | Protected | Fetch current user profile |
-| **Categories** | `GET` | `/api/categories` | Public | List default item categories |
-| **Items** | `GET` | `/api/items` | Public | List items with search, filters & pagination |
-| **Items** | `GET` | `/api/items/:id` | Public | Fetch single item details |
-| **Items** | `POST` | `/api/items` | Protected | Report lost or found item (Multer photo upload) |
-| **Items** | `DELETE` | `/api/items/:id` | Protected (Owner/Admin)| Soft-delete item (`isDeleted: true`) |
-| **Claims** | `POST` | `/api/claims` | Protected | Submit ownership claim with proof |
-| **Claims** | `GET` | `/api/claims/my-claims` | Protected | List claims submitted by logged-in user |
-| **Claims** | `PUT` | `/api/claims/:id/status` | Admin Only | Approve or reject claim with audit comments |
-| **AI Matching** | `POST` | `/api/ai/match` | Public (Rate Limited) | Run Gemini 1.5 Flash AI semantic matcher |
-| **Admin** | `GET` | `/api/admin/stats` | Admin Only | Aggregated analytics & recovery metrics |
-| **Admin** | `GET` | `/api/admin/claims` | Admin Only | Administrative claims review desk |
+- Node.js 18 or 20 LTS and npm
+- MongoDB locally or a MongoDB Atlas connection string
+- Gemini API key for AI matching
+- Git
 
----
+### 1. Clone and install
 
-## 🚦 Quick Start Guide
-
-### 1. Prerequisites
-- **Node.js**: v18.x or v20.x LTS
-- **MongoDB**: Local MongoDB Community Edition (`mongodb://127.0.0.1:27017/lost_and_found_db`) OR a MongoDB Atlas cluster URI.
-
-### 2. Installation
 ```bash
-# Clone the repository
-git clone https://github.com/your-username/lost-and-found-system.git
-cd lost-and-found-system
-
-# Install dependencies for root, server, and client
+git clone https://github.com/eshikawadhwani30/Lost-and-Found-MERN_Stack.git
+cd Lost-and-Found-MERN_Stack
 npm run install-all
 ```
 
-### 3. Launch Development Mode
-```bash
-# On Windows (fixes PATH issues automatically):
-start-dev.bat
+### 2. Configure environment variables
 
-# OR using npm concurrent runner:
+Copy `server/.env.example` to `server/.env`. On Windows Command Prompt:
+
+```cmd
+copy server\.env.example server\.env
+```
+
+Edit `server/.env` with your own values:
+
+```env
+PORT=5000
+NODE_ENV=development
+MONGO_URI=mongodb://127.0.0.1:27017/lost_and_found_db
+CLIENT_URL=http://localhost:5173
+JWT_SECRET=replace_with_a_long_random_secret
+JWT_EXPIRES_IN=7d
+GEMINI_API_KEY=your_gemini_api_key
+UPLOAD_PATH=uploads
+MAX_FILE_SIZE=5242880
+```
+
+Start MongoDB locally, or replace `MONGO_URI` with your Atlas URI and configure database access. Never commit `.env`, passwords or API keys.
+
+### 3. Run the application
+
+From the project root:
+
+```bash
 npm run dev
 ```
-* **Frontend Application**: `http://localhost:5173`
-* **Backend REST API**: `http://localhost:5000`
-* **Health Check**: `http://localhost:5000/api/health`
 
-### 4. Run Automated API Verification Suite
+Open http://localhost:5173 for the frontend and http://localhost:5000/api/health for the backend health check. On Windows, `start-dev.bat` is also available.
+
+To run separately, use `npm run server` and `npm run client` in two terminals from the root directory.
+
+## User workflow
+
+1. Register or log in.
+2. Report a lost or found item with relevant details.
+3. Browse and filter reports; use AI matching to explore possible matches.
+4. Submit proof of ownership for a found item.
+5. An authorized admin reviews the claim and records a decision.
+6. Check the claim status in the application.
+
+## API overview
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/api/health` | Check server and database status |
+| POST | `/api/auth/register` | Register an account |
+| POST | `/api/auth/login` | Log in |
+| GET | `/api/auth/me` | Get current user |
+| GET | `/api/categories` | List categories |
+| GET | `/api/items` | Browse and filter reports |
+| POST | `/api/items` | Report an item |
+| GET | `/api/items/:id` | View item details |
+| DELETE | `/api/items/:id` | Remove a report (authorized user) |
+| POST | `/api/claims` | Submit a claim |
+| GET | `/api/claims/my-claims` | View own claims |
+| PUT | `/api/claims/:id/status` | Review a claim (admin) |
+| POST | `/api/ai/match` | Find potential matches |
+| GET | `/api/admin/stats` | Admin analytics |
+| GET | `/api/admin/claims` | Admin claim review queue |
+
+Protected endpoints require a bearer token.
+
+## Testing and debugging
+
+Run the API verification suite from the project root with a configured database:
+
 ```bash
 cd server
 npm run test:api
 ```
 
----
+### Manual verification checklist
 
-## 🔒 Production Security Hardening
+Record the actual result and any fixes after running each test.
 
-Our application is protected against top web vulnerabilities:
-1. **NoSQL Injection Shield**: Neutralizes `$gt`, `$ne`, and dot-notation injection attacks via recursive payload sanitization.
-2. **Rate Limiting Engine**:
-   - `authLimiter`: 10 attempts / 15 minutes (Anti-Brute-Force)
-   - `aiLimiter`: 20 requests / 10 minutes (Anti-Quota-Exhaustion)
-   - `generalLimiter`: 300 requests / 15 minutes (Anti-DDoS)
-3. **HTTP Security Headers**: `Content-Security-Policy`, `Strict-Transport-Security` (HSTS), `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`.
-4. **Fingerprint Masking**: Express signature (`X-Powered-By`) completely disabled.
+| Workflow | Expected result | Actual result |
+| --- | --- | --- |
+| Register and log in | Valid credentials succeed; invalid ones fail | Pending |
+| Report an item | Valid report is saved and displayed | Pending |
+| Search and filter | Matching reports are returned | Pending |
+| Submit and review a claim | Authorized review updates claim status | Pending |
+| AI matching | Matches or fallback results are returned | Pending |
+| Invalid input / unauthorized access | Appropriate error response | Pending |
 
----
 
-## 🗺️ Completed 13-Phase Roadmap
+## AI development experience — Code0
 
-- [x] **Phase 1**: Project Architecture & Decoupled MERN Setup
-- [x] **Phase 2**: Backend Foundation, Error Middleware & Mongoose Schemas
-- [x] **Phase 3**: JWT Authentication & Role-Based Access Control (RBAC)
-- [x] **Phase 4**: Item Management CRUD & Multer Photo Uploads
-- [x] **Phase 5**: Multi-Field Search, Category Filtering & Pagination
-- [x] **Phase 6**: Claim Submission Workflow & State Machine
-- [x] **Phase 7**: Responsive Multi-Page React Frontend
-- [x] **Phase 8**: Admin Moderation Dashboard & Visual Analytics
-- [x] **Phase 9**: Google Gemini 1.5 Flash AI Semantic Matcher
-- [x] **Phase 10**: Production Security Hardening & Sanitization
-- [x] **Phase 11**: Automated API Verification & Edge-Case Testing
-- [x] **Phase 12**: Deployment Setup & Single-Origin Hosting
+The following example development log illustrates how Code0 can support this project. Confirm or edit each entry to reflect your actual Code0 usage and verification before submission.
 
----
+| Activity | How Code0 helped | Independent verification | Final outcome |
+| --- | --- | --- | --- |
+| Application architecture | Suggested separating the React client from the Express server and organizing routes, models and middleware. | Review imports, folder responsibilities and startup scripts. | A clearer separation of frontend and backend responsibilities. |
+| React report form | Suggested reusable form components and validation for required item details. | Submit valid and incomplete forms; check error messages and navigation. | A more consistent reporting workflow. |
+| REST API development | Assisted with structuring item and claim routes and handling API errors. | Send valid and invalid requests; check status codes and response bodies. | More consistent API responses and error handling. |
+| MongoDB integration | Suggested Mongoose schema validation and queries for item reports and claims. | Inspect saved documents and verify filtering and claim updates. | Better structured data and predictable queries. |
+| Debugging and testing | Helped identify possible authentication and request-handling issues and suggested test cases. | Reproduce issues, review proposed changes and rerun workflow tests. | Improved confidence in the main workflows after verification. |
 
+### Independent learning
+
+Code0 can accelerate code exploration and debugging, but its suggestions should be reviewed rather than accepted blindly. Be prepared to explain the client-server request flow, JWT authentication, MongoDB persistence and the matching logic in the final implementation.
+
+## Known limitations
+
+- AI matching quality depends on report descriptions and API availability.
+- Gemini integration requires an API key; fallback matching may be less accurate.
+- Local uploads require persistent storage when deployed.
+- Admin decisions still require human verification of ownership.
+
+## Submission
+
+- Public repository: https://github.com/eshikawadhwani30/Lost-and-Found-MERN_Stack
